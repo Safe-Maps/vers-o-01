@@ -1,0 +1,118 @@
+{
+  "geral": {
+    "inicio": "2026-01",
+    "ultimo_registro": "2026-10-31",
+    "mes_previsto": "2026-12",
+    "modelo": "média local de 6 meses com vizinhança",
+    "auditoria": {
+      "linhas": 910863,
+      "linha_data_invalida": 4740,
+      "linha_sem_horario": 494,
+      "boletins_no_recorte": 227022,
+      "boletins_utilizaveis": 219578
+    },
+    "celulas_cobertas": 14128,
+    "validacao": {
+      "média local de 3 meses": 0.82996,
+      "média local de 6 meses": 0.79119,
+      "média local de 6 meses com vizinhança": 0.67063,
+      "média local de 9 meses com vizinhança": 0.67063
+    },
+    "teste": [
+      {
+        "modelo": {
+          "mes": "2026-08",
+          "desvio_poisson": 0.59389,
+          "mae": 0.24352,
+          "captura_top20": 0.62359,
+          "cobertura_eventos": 0.99067,
+          "eventos": 21866
+        },
+        "referencia": {
+          "mes": "2026-08",
+          "desvio_poisson": 0.77429,
+          "mae": 0.24287,
+          "captura_top20": 0.58552,
+          "cobertura_eventos": 0.99067,
+          "eventos": 21866
+        }
+      },
+      {
+        "modelo": {
+          "mes": "2026-09",
+          "desvio_poisson": 0.60793,
+          "mae": 0.2457,
+          "captura_top20": 0.61506,
+          "cobertura_eventos": 0.99052,
+          "eventos": 21841
+        },
+        "referencia": {
+          "mes": "2026-09",
+          "desvio_poisson": 0.79811,
+          "mae": 0.2458,
+          "captura_top20": 0.57456,
+          "cobertura_eventos": 0.99052,
+          "eventos": 21841
+        }
+      }
+    ]
+  },
+  "celular": {
+    "inicio": "2025-01",
+    "ultimo_registro": "2026-10-31",
+    "mes_previsto": "2026-12",
+    "modelo": "média local de 9 meses com vizinhança",
+    "auditoria": {
+      "linhas": 671986,
+      "linha_data_invalida": 1839,
+      "linha_sem_horario": 600,
+      "boletins_no_recorte": 236438,
+      "boletins_utilizaveis": 220189
+    },
+    "celulas_cobertas": 11167,
+    "validacao": {
+      "média local de 3 meses": 0.52438,
+      "média local de 6 meses": 0.4634,
+      "média local de 6 meses com vizinhança": 0.41784,
+      "média local de 9 meses com vizinhança": 0.40819
+    },
+    "teste": [
+      {
+        "modelo": {
+          "mes": "2026-08",
+          "desvio_poisson": 0.40482,
+          "mae": 0.15229,
+          "captura_top20": 0.68943,
+          "cobertura_eventos": 0.95092,
+          "eventos": 10961
+        },
+        "referencia": {
+          "mes": "2026-08",
+          "desvio_poisson": 0.5058,
+          "mae": 0.15666,
+          "captura_top20": 0.62027,
+          "cobertura_eventos": 0.95092,
+          "eventos": 10961
+        }
+      },
+      {
+        "modelo": {
+          "mes": "2026-09",
+          "desvio_poisson": 0.42003,
+          "mae": 0.15601,
+          "captura_top20": 0.68123,
+          "cobertura_eventos": 0.9475,
+          "eventos": 11048
+        },
+        "referencia": {
+          "mes": "2026-09",
+          "desvio_poisson": 0.52524,
+          "mae": 0.16044,
+          "captura_top20": 0.61866,
+          "cobertura_eventos": 0.9475,
+          "eventos": 11048
+        }
+      }
+    ]
+  }
+}
