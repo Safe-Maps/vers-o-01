@@ -6,12 +6,12 @@ import {
 } from 'lucide-react';
 import MapView from './components/MapView';
 import RouteCard from './components/RouteCard';
-import { locations, neighborhoodFor, occurrences, periods } from './data/mockData';
+import { locations, sourceMonth, occurrences, periods } from './data/mockData';
 import { calculateRoutes, recommendedRoute } from './lib/routes';
 import type { Category, Location, Period, Preference, RouteOption } from './types';
 
 const categories: Array<'All categories' | Category> = [
-  'All categories', 'Vehicle theft', 'Robbery', 'Assault', 'Burglary', 'Other',
+  'All categories', 'Vehicle theft', 'Robbery', 'Assault', 'Theft', 'Other',
 ];
 
 const scenarios = [
@@ -55,9 +55,9 @@ export default function App() {
   const routes = useMemo(() => calculateRoutes(origin, destination, departurePeriod), [origin, destination, departurePeriod]);
   const recommendation = recommendedRoute(routes, preference);
   const selectedRoute = routes.find((route) => route.id === selectedRouteId) ?? routes[1];
-  const visibleOccurrences = occurrences.filter((occurrence) =>
+  const visibleOccurrences = useMemo(() => occurrences.filter((occurrence) =>
     occurrence.period === departurePeriod && (category === 'All categories' || occurrence.category === category),
-  );
+  ), [departurePeriod, category]);
   const arrivalTime = useMemo(() => {
     const arrival = new Date();
     arrival.setMinutes(arrival.getMinutes() + selectedRoute.minutes);
@@ -98,7 +98,7 @@ export default function App() {
     }, {});
     const topCategory = Object.entries(categoryCounts).sort((a, b) => b[1] - a[1])[0]?.[0] ?? 'No dominant category';
     const risk = nearby.length >= 4 ? 'Elevated' : nearby.length >= 2 ? 'Moderate' : 'Lower';
-    setArea({ neighborhood: neighborhoodFor(lat, lng), count: nearby.length, topCategory, risk });
+    setArea({ neighborhood: nearby.sort((a,b) => a.distance-b.distance)[0]?.occurrence.neighborhood ?? 'Selected area', count: nearby.length, topCategory, risk });
   };
 
   const activePeriod = periods.find((period) => period.id === departurePeriod)!;
@@ -113,7 +113,7 @@ export default function App() {
         </div>
 
         <section className="trip-section">
-          <div className="section-eyebrow"><span>YOUR JOURNEY</span><span className="live-status"><i /> LIVE</span></div>
+          <div className="section-eyebrow"><span>YOUR JOURNEY</span><span className="live-status"><i /> SSP-SP</span></div>
           <div className="trip-inputs">
             <div className="trip-input-row">
               <span className="input-marker origin-dot" />
@@ -195,8 +195,8 @@ export default function App() {
 
         <section className="safety-note">
           <div className="safety-note-icon"><ShieldCheck size={16} /></div>
-          <p><strong>Safer doesn't mean risk-free.</strong> Safety scores are experimental comparisons based on simulated data, not predictions.</p>
-          <button aria-label="About safety scores" onClick={() => setArea({ neighborhood: 'About the safety score', count: 36, topCategory: 'Simulated data only', risk: 'Experimental' })}><Info size={14} /></button>
+          <p><strong>Safer doesn't mean risk-free.</strong> Safety scores are experimental comparisons using historical reports and simulated paths.</p>
+          <button aria-label="About safety scores" onClick={() => setArea({ neighborhood: 'About the safety score', count: occurrences.length, topCategory: 'SSP-SP ' + sourceMonth, risk: 'Experimental' })}><Info size={14} /></button>
         </section>
 
         <section className="recent-section">
@@ -230,14 +230,14 @@ export default function App() {
             <MapPin size={16} /><span>São Paulo, Brazil</span><ChevronDown size={14} />
           </div>
           <div className="map-topbar-right">
-            <div className="map-live-pill"><span /> Data simulation active</div>
+            <div className="map-live-pill"><span /> SSP-SP · {sourceMonth}</div>
             <button className="map-control-button" aria-label="Center map" onClick={() => { setArea(null); window.dispatchEvent(new Event('saferoute-center-map')); }}><LocateFixed size={17} /></button>
           </div>
         </div>
 
         <div className="map-tools">
-          <button className={`layer-toggle ${heatmapVisible ? 'enabled' : ''}`} onClick={() => setHeatmapVisible((visible) => !visible)}>
-            <Layers2 size={16} /><span>Safety layer</span><i className={`switch-track ${heatmapVisible ? 'on' : ''}`}><b /></i>
+          <button className={`layer-toggle ${heatmapVisible ? 'enabled' : ''}`} aria-pressed={heatmapVisible} onClick={() => setHeatmapVisible((visible) => !visible)}>
+            <Layers2 size={16} /><span>Heatmap</span><i className={`switch-track ${heatmapVisible ? 'on' : ''}`}><b /></i>
           </button>
           <button className="filter-toggle" onClick={() => setShowFilters((visible) => !visible)}>
             <SlidersHorizontal size={15} /><span>Filters</span><ChevronDown size={13} />
@@ -246,35 +246,32 @@ export default function App() {
             <div className="filter-popover">
               <div className="popover-heading"><span>Map filters</span><button onClick={() => setShowFilters(false)} aria-label="Close filters"><X size={14} /></button></div>
               <label htmlFor="category-filter">Occurrence type</label>
-              <select id="category-filter" value={category} onChange={(event) => setCategory(event.target.value as typeof category)}>
+              <select id="category-filter" value={category} onChange={(event) => { setArea(null); setCategory(event.target.value as typeof category); }}>
                 {categories.map((item) => <option key={item}>{item}</option>)}
               </select>
               <label htmlFor="period-filter">Time period</label>
               <select id="period-filter" value={departurePeriod} onChange={(event) => setDeparturePeriod(event.target.value as Period)}>
                 {periods.map((period) => <option key={period.id} value={period.id}>{period.label} · {period.range}</option>)}
               </select>
-              <div className="filter-result">{visibleOccurrences.length} simulated occurrences shown</div>
+              <div className="filter-result">{visibleOccurrences.length} reports shown</div>
             </div>
           )}
         </div>
 
-        <div className="map-legend">
-          <div className="legend-heading"><span>SAFETY INDICATORS</span><span>SIMULATED</span></div>
-          <div className="legend-scale">
-            <span><i className="legend-low" />Lower</span>
-            <span><i className="legend-medium" />Moderate</span>
-            <span><i className="legend-high" />Elevated</span>
-            <span><i className="legend-very-high" />High</span>
+        {heatmapVisible && (
+          <div className="map-legend">
+            <div className="legend-heading"><span>INCIDENT DENSITY</span><span>SSP-SP</span></div>
+            <div className="legend-scale"><span>Low</span><span>High</span></div>
+            <div className="legend-caption" aria-live="polite">{visibleOccurrences.length} reports · {activePeriod.label} · {sourceMonth}</div>
           </div>
-          <div className="legend-caption">Based on {visibleOccurrences.length} patterns · {activePeriod.label.toLowerCase()}</div>
-        </div>
+        )}
 
         {area && (
           <div className="area-insight">
             <button className="area-close" onClick={() => setArea(null)} aria-label="Close area information"><X size={14} /></button>
             <div className="area-kicker"><span className="area-pulse" /> AREA INSIGHT</div>
             <strong>{area.neighborhood}</strong>
-            <div className="area-stat-row"><span>Simulated occurrences</span><b>{area.count}</b></div>
+            <div className="area-stat-row"><span>Reports</span><b>{area.count}</b></div>
             <div className="area-stat-row"><span>Most common</span><b>{area.topCategory}</b></div>
             <div className="area-risk-row"><span>Comparative level</span><span className={`area-risk-chip ${area.risk.toLowerCase()}`}>{area.risk}</span></div>
             <small>Selected time: {activePeriod.label} · Fictional data</small>
@@ -312,7 +309,7 @@ export default function App() {
           <button onClick={() => setIsNavigating(true)}><Navigation size={16} /></button>
         </div>
 
-        <div className="simulation-disclaimer"><Sparkles size={12} /> Experimental prototype · All safety data is simulated</div>
+        <div className="simulation-disclaimer"><Sparkles size={12} /> SSP-SP {sourceMonth} · Simulated routes and scores</div>
       </section>
     </main>
   );

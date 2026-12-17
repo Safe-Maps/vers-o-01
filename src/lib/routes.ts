@@ -5,7 +5,7 @@ const categoryWeight: Record<string, number> = {
   'Vehicle theft': 1.1,
   Robbery: 1.35,
   Assault: 1.5,
-  Burglary: 0.85,
+  Theft: 0.85,
   Other: 0.7,
 };
 
@@ -82,7 +82,7 @@ export function calculateRoutes(origin: Location, destination: Location, period:
   return routeDefinitions.map((route) => {
     const coordinates = buildPath(origin, destination, route.offset);
     const risk = calculateRisk(coordinates, period, route.risk);
-    const safetyScore = Math.max(28, Math.min(96, Math.round(100 - risk * 6.5)));
+    const safetyScore = Math.max(28, Math.min(96, Math.round(100 - 15 * Math.log1p(risk / 8))));
     const highRiskNeighborhoods = occurrences.filter((occurrence) => {
       if (occurrence.period !== period) return false;
       if (categoryWeight[occurrence.category] < 1.2) return false;

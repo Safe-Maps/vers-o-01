@@ -3,7 +3,7 @@ export type Category =
   | 'Vehicle theft'
   | 'Robbery'
   | 'Assault'
-  | 'Burglary'
+  | 'Theft'
   | 'Other';
 export type Preference = 'safety' | 'balanced' | 'speed';
 export type RouteId = 'fastest' | 'safest' | 'balanced';
@@ -23,7 +23,7 @@ export interface Occurrence {
   lat: number;
   lng: number;
   period: Period;
-  hour: number;
+
   recordedAt: string;
 }
 

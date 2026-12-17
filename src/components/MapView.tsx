@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import L from 'leaflet';
-import { Circle, CircleMarker, MapContainer, Marker, Polyline, TileLayer, Tooltip, useMap, useMapEvents } from 'react-leaflet';
+import { CircleMarker, MapContainer, Marker, Polyline, TileLayer, Tooltip, useMap, useMapEvents } from 'react-leaflet';
 import type { Location, Occurrence, RouteOption } from '../types';
 
 interface MapViewProps {
@@ -67,16 +67,58 @@ function locationIcon(label: string, type: 'origin' | 'destination') {
   });
 }
 
-function densityColor(occurrence: Occurrence, visibleOccurrences: Occurrence[]): string {
-  const nearbyCount = visibleOccurrences.filter((other) =>
-    Math.hypot((other.lat - occurrence.lat) * 1.1, other.lng - occurrence.lng) < 0.012,
-  ).length;
-  if (nearbyCount >= 5) return '#d95454';
-  if (nearbyCount >= 4) return '#ef9654';
-  if (nearbyCount >= 2) return '#e9bd57';
-  return '#3bbb8a';
-}
+function HeatLayer({ points }: { points: Occurrence[] }) {
+  const map = useMap();
+  useEffect(() => {
+    // Sum overlapping kernels before applying the frequency palette.
+    const palette = document.createElement('canvas');
+    palette.width = 256;
+    palette.height = 1;
+    const brush = palette.getContext('2d')!;
+    const colors = brush.createLinearGradient(0, 0, 255, 0);
+    colors.addColorStop(0, 'transparent');
+    colors.addColorStop(.18, '#5636ce80');
+    colors.addColorStop(.4, '#c333c4aa');
+    colors.addColorStop(.7, '#ff7043bf');
+    colors.addColorStop(1, '#ff182fd9');
+    brush.fillStyle = colors;
+    brush.fillRect(0, 0, 256, 1);
+    const lut = new Uint32Array(brush.getImageData(0, 0, 256, 1).data.buffer);
+    lut[0] = 0;
 
+    class DensityGrid extends L.GridLayer {
+      createTile(coords: L.Coords) {
+        const tile = document.createElement('canvas');
+        const size = this.getTileSize().x;
+        tile.width = tile.height = size;
+        const ctx = tile.getContext('2d')!;
+        // Include points beyond tile edges so the gradient stays seamless.
+        const radius = Math.min(220, Math.max(12, 52 * 2 ** (coords.z - 14)));
+        ctx.globalCompositeOperation = 'lighter';
+        for (const point of points) {
+          const projected = map.project([point.lat, point.lng], coords.z);
+          const x = projected.x - coords.x * size;
+          const y = projected.y - coords.y * size;
+          if (x < -radius || x > size + radius || y < -radius || y > size + radius) continue;
+          const kernel = ctx.createRadialGradient(x, y, 0, x, y, radius);
+          kernel.addColorStop(0, 'rgba(0,0,0,.19)');
+          kernel.addColorStop(.35, 'rgba(0,0,0,.09)');
+          kernel.addColorStop(1, 'transparent');
+          ctx.fillStyle = kernel;
+          ctx.fillRect(0, 0, size, size);
+        }
+        const frame = ctx.getImageData(0, 0, size, size);
+        const pixels = new Uint32Array(frame.data.buffer);
+        for (let i = 0; i < pixels.length; i++) pixels[i] = lut[frame.data[i * 4 + 3]];
+        ctx.putImageData(frame, 0, 0);
+        return tile;
+      }
+    }
+    const layer = new DensityGrid({ zIndex: 3, noWrap: true }).addTo(map);
+    return () => { layer.remove(); };
+  }, [map, points]);
+  return null;
+}
 export default function MapView({
   origin,
   destination,
@@ -90,7 +132,7 @@ export default function MapView({
   const defaultCenter: [number, number] = [-23.565, -46.652];
 
   return (
-    <MapContainer center={defaultCenter} zoom={13} zoomControl={false} className="map-canvas">
+    <MapContainer center={defaultCenter} zoom={13} zoomControl={false} className={heatmapVisible ? 'map-canvas heat-active' : 'map-canvas'}>
       <TileLayer
         attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
         url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
@@ -99,29 +141,16 @@ export default function MapView({
       <MapClick onSelectArea={onSelectArea} />
       <MapZoomEvents origin={origin} destination={destination} />
 
-      {heatmapVisible && visibleOccurrences.map((occurrence) => (
-        <Circle
-          key={`glow-${occurrence.id}`}
-          center={[occurrence.lat, occurrence.lng]}
-          radius={260}
-          pathOptions={{
-            color: densityColor(occurrence, visibleOccurrences),
-            fillColor: densityColor(occurrence, visibleOccurrences),
-            fillOpacity: 0.13,
-            opacity: 0.12,
-            weight: 1,
-          }}
-        />
-      ))}
-      {heatmapVisible && visibleOccurrences.map((occurrence) => (
+      {heatmapVisible && <HeatLayer points={visibleOccurrences} />}
+      {heatmapVisible && visibleOccurrences.length < 500 && visibleOccurrences.map((occurrence) => (
         <CircleMarker
-          key={occurrence.id}
+          key={occurrence.id} bubblingMouseEvents={false}
           center={[occurrence.lat, occurrence.lng]}
-          radius={5}
+          radius={3}
           pathOptions={{
             color: '#ffffff',
             weight: 1,
-            fillColor: densityColor(occurrence, visibleOccurrences),
+            fillColor: '#261935',
             fillOpacity: 0.9,
           }}
           eventHandlers={{
@@ -129,7 +158,7 @@ export default function MapView({
           }}
         >
           <Tooltip direction="top" offset={[0, -4]}>
-            {occurrence.category} · {new Date(occurrence.recordedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} · simulated
+            {occurrence.category} · {new Date(occurrence.recordedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' })} · SSP-SP
           </Tooltip>
         </CircleMarker>
       ))}

@@ -174,13 +174,11 @@ button:focus-visible, select:focus-visible { outline: 2px solid #54d9a1; outline
 .map-legend { position: absolute; z-index: 400; left: 20px; bottom: 112px; width: 217px; padding: 12px 13px 10px; border: 1px solid rgba(29,43,59,.08); border-radius: 11px; color: #394959; background: rgba(255,255,255,.95); box-shadow: 0 4px 18px rgba(23,39,55,.1); backdrop-filter: blur(8px); }
 .legend-heading { display: flex; align-items: center; justify-content: space-between; color: #607080; font-size: 8px; letter-spacing: .85px; font-weight: 700; }
 .legend-heading > span:last-child { color: #33a87f; font-size: 7px; letter-spacing: .7px; }
-.legend-scale { display: flex; justify-content: space-between; margin-top: 11px; }
-.legend-scale > span { display: flex; align-items: center; gap: 4px; color: #566575; font-size: 8px; }
-.legend-scale i { display: block; width: 7px; height: 7px; border-radius: 50%; }
-.legend-low { background: #42c893; }
-.legend-medium { background: #f0bd58; }
-.legend-high { background: #ea7963; }
-.legend-very-high { background: #d95454; }
+.heat-active { background: #151522; }
+.heat-active img.leaflet-tile { filter: grayscale(1) invert(1) brightness(1.45) contrast(.85); }
+.heat-active canvas.leaflet-tile { filter: none; pointer-events: none; }
+.legend-scale { display: flex; justify-content: space-between; margin-top: 10px; flex-wrap: wrap; row-gap: 4px; color: #536073; font-size: 10px; }
+.legend-scale::before { content: ""; flex-basis: 100%; height: 8px; border-radius: 5px; background: linear-gradient(90deg,#151522,#5636ce 18%,#c333c4 40%,#ff7043 70%,#ff182f); }
 .legend-caption { margin-top: 9px; padding-top: 8px; border-top: 1px solid #edf0f2; color: #8a96a2; font-size: 8px; }
 .area-insight { position: absolute; z-index: 510; top: 124px; right: 20px; width: 228px; padding: 15px; border: 1px solid rgba(29,43,59,.09); border-radius: 12px; color: #263546; background: rgba(255,255,255,.97); box-shadow: 0 9px 28px rgba(24,42,58,.15); animation: fade-in .16s ease; }
 .area-close { position: absolute; top: 10px; right: 10px; display: grid; place-items: center; width: 22px; height: 22px; border: 0; border-radius: 6px; color: #74818e; background: #f1f3f5; cursor: pointer; }
